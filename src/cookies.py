@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import plistlib
 from typing import Any, Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
@@ -156,6 +157,26 @@ def resolve_cookie_file(
     )
 
 
+def _get_chrome_user_agent() -> str:
+    """Returns a User-Agent matching the installed macOS Chrome version (without 'HeadlessChrome')."""
+    version = "136.0.0.0"
+    plist_path = Path("/Applications/Google Chrome.app/Contents/Info.plist")
+    if plist_path.exists():
+        try:
+            with plist_path.open("rb") as f:
+                info = plistlib.load(f)
+            raw_ver = str(info.get("CFBundleShortVersionString") or "").strip()
+            if raw_ver:
+                major = raw_ver.split(".")[0]
+                version = f"{major}.0.0.0"
+        except Exception:
+            pass
+    return (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        f"AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{version} Safari/537.36"
+    )
+
+
 def launch_browser_with_cookies(
     playwright_instance: Any,
     cookies: Optional[List[Dict[str, Any]]] = None,
@@ -174,6 +195,10 @@ def launch_browser_with_cookies(
         "locale": "en-US",
         "timezone_id": "Asia/Jakarta",
     }
+    # In headless mode Chrome sends 'HeadlessChrome/...' which Google immediately kicks to login;
+    # override with the exact installed Chrome major version so UA matches Sec-CH-UA.
+    if headless:
+        context_kwargs["user_agent"] = _get_chrome_user_agent()
 
     if profile_name:
         profile_dir = BASE_DIR / "cache" / f"profile_{profile_name}"
@@ -206,6 +231,7 @@ def launch_browser_with_cookies(
             or (cookie_source_path is not None and cookie_source_path.exists() and cookie_source_path.stat().st_mtime > marker.stat().st_mtime)
         )
         if should_import and cookies:
+            context.clear_cookies()
             context.add_cookies(cookies)
             marker.write_text("ok", encoding="utf-8")
             logger.info("[%s] Mengimpor %d cookies ke profil persisten.", profile_name.upper(), len(cookies))

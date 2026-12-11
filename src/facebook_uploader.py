@@ -44,10 +44,21 @@ def _wait_video_processed(page: Any, timeout_sec: int = 240) -> None:
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
         try:
-            busy = page.locator(
-                "text=/Uploading|Mengunggah|Processing|Memproses|Checking for copyrighted content|Memeriksa konten/i"
-            ).first
-            if busy.is_visible(timeout=800):
+            # Ignore user caption text inside contenteditable/textarea so words like "mengunggah" never false-trigger
+            is_busy = page.evaluate("""() => {
+                const re = /Uploading|Mengunggah|Processing|Memproses|Checking for copyrighted content|Memeriksa konten/i;
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    if (!re.test(node.nodeValue || '')) continue;
+                    const el = node.parentElement;
+                    if (!el || el.closest('[contenteditable="true"], textarea, input, script, style')) continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) return true;
+                }
+                return false;
+            }""")
+            if is_busy:
                 time.sleep(3)
                 continue
         except Exception:
