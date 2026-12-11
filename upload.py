@@ -17,12 +17,17 @@ import subprocess
 import sys
 from typing import Any, Dict, List, Optional
 
-# Auto-delegate to shared auto-short venv if current python lacks playwright/tiktok_uploader
-AUTO_SHORT_PYTHON = Path("/Users/auri/fuad/PROJECT/YT/auto-short/.venv/bin/python")
-if AUTO_SHORT_PYTHON.exists() and Path(sys.executable).resolve() != AUTO_SHORT_PYTHON.resolve():
+# Auto-delegate to local .venv or sibling auto-short/.venv if current python lacks dependencies
+_BASE_DIR = Path(__file__).resolve().parent
+_VENV_CANDIDATES = (
+    _BASE_DIR / ".venv" / "bin" / "python",
+    _BASE_DIR.parent / "auto-short" / ".venv" / "bin" / "python",
+)
+VENV_PYTHON = next((p for p in _VENV_CANDIDATES if p.exists()), None)
+if VENV_PYTHON and Path(sys.executable).resolve() != VENV_PYTHON.resolve():
     missing = [m for m in ("playwright", "dotenv", "pytz", "tiktok_uploader") if not importlib.util.find_spec(m)]
     if missing:
-        res = subprocess.run([str(AUTO_SHORT_PYTHON), *sys.argv])
+        res = subprocess.run([str(VENV_PYTHON), *sys.argv])
         sys.exit(res.returncode)
 
 from src.cookies import load_playwright_cookies, resolve_cookie_file

@@ -23,12 +23,12 @@ python3 upload.py --check-cookies
 
 Cara paling singkat — cukup berikan folder episode dan tanggal/jadwal (video `.mp4`, `thumbnail.png`, judul & caption per platform dari `social-metadata.txt` otomatis terdeteksi):
 ```bash
-python3 upload.py /Users/auri/fuad/PROJECT/YT/remotion-vertical/output/series-01-otak-kita/episode-04-aroma-memori "2026-12-12 19:30"
+python3 upload.py /path/to/episode-dir "2026-12-12 19:30"
 ```
 Atau dengan flag eksplisit (`--dir`, `--schedule`, `--headed`):
 ```bash
 python3 upload.py \
-  --dir /Users/auri/fuad/PROJECT/YT/remotion-vertical/output/series-01-otak-kita/episode-04-aroma-memori \
+  --dir /path/to/episode-dir \
   --schedule "tomorrow malam" \
   --headed
 ```
@@ -36,7 +36,7 @@ python3 upload.py \
 Upload manual dengan `--video`, `--title`, `--caption`:
 ```bash
 python3 upload.py \
-  --video /Users/auri/fuad/PROJECT/YT/remotion-vertical/output/video.mp4 \
+  --video /path/to/video.mp4 \
   --title "Judul Video #Shorts" \
   --caption "Deskripsi video lengkap #Shorts #Tips" \
   --upload all \
@@ -54,6 +54,6 @@ python3 upload.py --video video.mp4 --title "Judul" --upload yt --schedule "+2h"
 ```
 
 ## Catatan
-- Script otomatis memakai Python venv dari `/Users/auri/fuad/PROJECT/YT/auto-short/.venv`.
+- Script otomatis memakai Python venv dari `.venv` (atau `../auto-short/.venv` jika tersedia).
 - Jika terjadi error UI saat upload YouTube/Facebook, screenshot otomatis disimpan di folder `logs/` untuk memudahkan pengecekan.
 - Batas jadwal: TikTok (20 menit – 10 hari), Facebook Meta Business Suite (20 menit – 29 hari), YouTube Studio (kelipatan 15 menit).
